@@ -39,7 +39,7 @@ PRESETS = {
     "medium": dict(procedural=8000, test=300, materials=200, test_share=0.1, crops=10, mosaics=1500, xs_steps=10000, m_steps=40000, batch=16, crop=256),
     "full": dict(procedural=16000, test=300, materials=400, test_share=0.1, crops=10, mosaics=3000, xs_steps=15000, m_steps=60000, batch=16, crop=256),
     # painted-art fine-tune of full's m: full's data plus stylized procedural images, stylized materials and mosaics,
-    # Blender scenes (if Blender is found) and your labelled pictures (--labels); see LABELING.md
+    # Blender scenes (if Blender is found) and your labelled pictures (--labels); see docs/labeling.md
     "style": dict(base="full", style_procedural=4000, style_test=200, style_crops=4, style_mosaics=1500, scenes=2000, scene_tests=200,
                   style_steps=20000, batch=16, crop=256),
     "style_quick": dict(base="quick", style_procedural=60, style_test=20, style_crops=2, style_mosaics=20, scenes=6, scene_tests=3,
@@ -646,7 +646,7 @@ def main():
     ap.add_argument("--continue-from", default=None, choices=list(PRESETS), metavar="PRESET",
                     help="train: start m from that preset's trained m (half the steps, a lower learning rate) instead of from scratch")
     ap.add_argument("--port", type=int, default=8765, help="view: the local port of the viewer")
-    ap.add_argument("--labels", default=None, help="style presets: your labelled pictures (LABELING.md: train/ and test/ folders)")
+    ap.add_argument("--labels", default=None, help="style presets: your labelled pictures (docs/labeling.md: train/ and test/ folders)")
     ap.add_argument("--blender", default=None, help="style presets: path to blender.exe (default: found on the PATH, in Program "
                     "Files, or the pip bpy module); without Blender the Blender scenes are left out")
     ap.add_argument("--render-device", default="GPU", choices=["GPU", "CPU"], help="style presets: Cycles device for the Blender scenes")

@@ -11,7 +11,7 @@ What it changes:
              them, a picture-only estimate of soft, featureless backdrop (sky, haze, smoke, blurred background, flat
              dark backgrounds) that touches the picture's edge is used at --backdrop strength (0 = off: use that
              for textures and close-up materials, where smooth metal looks like sky to it).
-  roughness  sky / backdrop is matte (the LABELING.md rule).
+  roughness  sky / backdrop is matte (the docs/labeling.md rule).
   glow       the generator's current glow (its brightness heuristic where the network supports it) plus a detector
              for painted lights: pixels several stops brighter than the natural light around them, near-clipped in
              some channel, kept per connected light when the light is coloured (neon, eyes, screens, LEDs, energy),
@@ -26,7 +26,7 @@ Writes, per picture <p> (folder mode of the viewer: Open pictures... = --images,
   <out>/masks/<p>_sky.png, <p>_glowscore.png   what was used (sky: Depth Anything 3 or the estimate)
   <out>/compare.jpg           picture | metal before | after | glow before | after | sky used
   <out>/scores.md             with --labels: metal AP, metal false positives, glow F1 before / after on the labelled
-                              pixels of <p>_metal.png / <p>_glow.png next to the pictures (LABELING.md)
+                              pixels of <p>_metal.png / <p>_glow.png next to the pictures (docs/labeling.md)
 """
 import argparse, glob, json, os, shutil, sys
 import numpy as np
@@ -442,7 +442,7 @@ def main():
                                                                   "no Depth Anything 3 sky (0 = off)")
     ap.add_argument("--sensitivity", type=float, default=0.5, help="glow: 0 = only the strongest lights, 1 = more")
     ap.add_argument("--labels", action="store_true", help="score before / after against hand labels next to the pictures "
-                                                         "(<name>_metal.png, <name>_glow.png as LABELING.md describes; the "
+                                                         "(<name>_metal.png, <name>_glow.png as docs/labeling.md describes; the "
                                                          "label tool's folders); writes <out>/scores.md")
     a = ap.parse_args()
     if a.labels and not a.model and not a.maps:

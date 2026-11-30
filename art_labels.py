@@ -1,5 +1,5 @@
 """
-Hand-labelled pictures (your own art) -> training and test shards. The format is in LABELING.md:
+Hand-labelled pictures (your own art) -> training and test shards. The format is in docs/labeling.md:
 
   <root>/train/<any sub-folders>/<name>.png        the picture (png, jpg, webp, tga, bmp, tif)
   <root>/train/.../<name>_metal.png                RGBA: white = metal, black = not metal, transparent = not labelled

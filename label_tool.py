@@ -1,5 +1,5 @@
 """
-Label your art by clicking regions: a small local web app for the label files LABELING.md describes.
+Label your art by clicking regions: a small local web app for the label files docs/labeling.md describes.
 
     python label_tool.py --root G:\\art_labels [--model runs\\local\\full\\m\\ckpt_last.pt] [--regions auto|sam|slic]
 
@@ -258,7 +258,7 @@ def make_handler(app):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--root", required=True, help="the labels folder (LABELING.md): pictures in train/ and test/")
+    ap.add_argument("--root", required=True, help="the labels folder (docs/labeling.md): pictures in train/ and test/")
     ap.add_argument("--model", default=None, help="a checkpoint whose guesses can be shown and accepted")
     ap.add_argument("--regions", default="auto", choices=["auto", "sam", "slic"])
     ap.add_argument("--port", type=int, default=8770)

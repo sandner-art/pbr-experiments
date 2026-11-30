@@ -1,5 +1,5 @@
 """
-Starting labels from a trained model, to correct instead of painting from nothing (LABELING.md):
+Starting labels from a trained model, to correct instead of painting from nothing (docs/labeling.md):
 
   python tools/prelabel.py --images G:\\art --model runs/local/full/m/ckpt_last.pt --out G:\\art_labels\\train
 

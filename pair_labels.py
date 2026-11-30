@@ -1,7 +1,7 @@
 """
 Labels from generated pairs: the same picture twice, once with the lights off and once on (or clean and worn, painted
 and bare metal), made with a generative model. The difference says where the change is; this writes the label files
-LABELING.md describes, for both pictures, so they can go straight into the label tool for a check and then into
+docs/labeling.md describes, for both pictures, so they can go straight into the label tool for a check and then into
 training (art_labels.py).
 
     python pair_labels.py --pairs G:\\pairs --out G:\\art_labels\\train\\pairs                     # glow (default)
