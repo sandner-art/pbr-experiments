@@ -29,3 +29,6 @@
 | `report.py` | results tables and plots |
 | `models/pbr_net_v2_jax.pkl` | the v2 weights (E0 reference, fine-tuning start) |
 | `models/pbr_net_v3.onnx`, `models/pbr_net_v3.pt` | the multi-head v3 model now shipped in the Unity package |
+| `tools/gallery.py` | the work folder's gallery: every picture x every model's maps (raw and cleaned), `gallery.json`, `--serve` for the viewer |
+| `tools/albedo_study.py` | albedo check on any ONNX model: network albedo, the generator's `_albedo`, colour kept, lit with metal |
+| `models.json` | which trained model is where (repository or GitHub release) |

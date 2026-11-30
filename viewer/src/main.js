@@ -4,7 +4,9 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const $ = (id) => document.getElementById(id);
-let resolveUrl = (p) => p;            // a path inside the export folder -> URL (blob URLs when the folder was picked)
+let resolveUrl = (p) => p;            // a path inside the export folder -> URL, or a promise of one (blob URLs when the folder was picked)
+const urlOf = (p) => Promise.resolve(resolveUrl(p));
+const picPath = (s) => s.picture_path || `${s.name}/${s.picture}`;   // gallery: the picture's own path in the work folder
 let INDEX = null, SET = null;
 const S = { view: 'lit', light: 'mouse', normal: 'hybrid', split: true, a: null, b: null, wobble: false };
 
@@ -58,17 +60,18 @@ function tex(path, srgb) {
     cache.set(key, Promise.resolve(t));
   }
   if (!cache.has(key)) {
-    cache.set(key, new Promise((res) => loader.load(resolveUrl(path), (t) => {
+    cache.set(key, urlOf(path).then((url) => new Promise((res) => loader.load(url, (t) => {
       t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
       t.anisotropy = maxAniso;
       res(t);
-    }, undefined, () => res(null))));
+    }, undefined, () => res(null)))).catch(() => null));
   }
   return cache.get(key);
 }
-function dropCache(keep) {
+function dropCache(set) {
+  const keep = INDEX && INDEX.gallery ? (k) => k.includes(`/${set.name}_`) || k.startsWith(picPath(set) + '|') : (k) => k.startsWith(set.name + '/');
   for (const [k, p] of cache) {
-    if (!k.startsWith(keep + '/')) { p.then((t) => t && t.dispose()); cache.delete(k); }
+    if (!keep(k)) { p.then((t) => t && t.dispose()); cache.delete(k); }
   }
 }
 
@@ -109,21 +112,28 @@ $('selA').onchange = (e) => { S.a = e.target.value; loadSides(); };
 $('selB').onchange = (e) => { S.b = e.target.value; loadSides(); };
 
 // ------------------------------------------------------------------ sets
+function listed(s) {
+  const f = $('splitFilter').value;
+  return !INDEX.gallery || f === 'all' || (f === 'none' ? !s.split : s.split === f);
+}
 function buildList() {
   const box = $('sets');
   box.querySelectorAll('.set, h2').forEach((e) => e.remove());
-  const groups = [['picture', 'Your pictures'], ['test', 'Test samples (with ground truth)']];
+  const groups = INDEX.gallery ? INDEX.setOrder.map((g) => [g, g])
+    : [['picture', 'Your pictures'], ['test', 'Test samples (with ground truth)']];
   for (const [kind, title] of groups) {
-    const items = INDEX.sets.filter((s) => (s.kind || 'picture') === kind);
+    const items = INDEX.sets.filter((s) => (INDEX.gallery ? s.group : (s.kind || 'picture')) === kind && listed(s));
     if (!items.length) continue;
     const h = document.createElement('h2'); h.textContent = title; box.appendChild(h);
     for (const s of items) {
       const d = document.createElement('div');
       d.className = 'set'; d.dataset.name = s.name;
       d.innerHTML = `<img loading="lazy" alt=""><div class="t"><div class="n"></div><div class="s"></div></div>`;
-      d.querySelector('img').src = resolveUrl(`${s.name}/${s.picture}`);
+      urlOf(picPath(s)).then((u) => { d.querySelector('img').src = u; });
       d.querySelector('.n').textContent = s.name;
+      if (s.split) d.querySelector('.n').insertAdjacentHTML('beforeend', `<span class="badge ${s.split}">${s.split}</span>`);
       d.querySelector('.s').textContent = s.material ? s.material.replace(/\+/g, ' + ') : s._prepare ? Object.keys(s.models).join(', ')
+        : INDEX.gallery ? `${Object.keys(s.models).length} models` + (Object.keys(s.labels || {}).length ? ` · labels: ${Object.keys(s.labels).join(', ')}` : '')
         : `${s.width}×${s.height} · ${Object.keys(s.models).join(', ')}`;
       d.title = s.material || s.source || s.name;
       d.onclick = () => selectSet(s.name);
@@ -164,7 +174,7 @@ async function selectSet(name) {
     s.mesh.geometry = new THREE.PlaneGeometry(w, h, Math.max(1, Math.round(segs * w)), Math.max(1, Math.round(segs * h)));
   }
   SET._w = w; SET._h = h;
-  dropCache(SET.name);
+  dropCache(SET);
   fitCamera();
   loadSides();
 }
@@ -211,7 +221,7 @@ async function applyAll() {
     if (S.view !== 'lit') {
       const key = { picture: null, albedo: f.albedo, normal: S.normal === 'hybrid' && f.normal_hybrid ? f.normal_hybrid : f.normal, roughness: f.roughness,
         metallic: f.metallic, ao: f.ao, emission: f.emission, height: f.height }[S.view];
-      const tx = await tex(key ? s.dir + key : `${SET.name}/${SET.picture}`, true);
+      const tx = await tex(key ? s.dir + key : picPath(SET), true);
       if (token !== applyToken) return;
       s.basic.map = tx; s.basic.alphaTest = SET.alpha ? 0.5 : 0; s.basic.needsUpdate = true;
     }
@@ -232,12 +242,18 @@ function files() {
   const out = [];
   for (const s of sides.slice(0, S.split ? 2 : 1)) {
     const f = s.model.files;
-    out.push(`<p><b>${s.name}</b>: ${SET.name}/${s.model.dir.split('/').pop()}/<br>` +
+    out.push(`<p><b>${s.name}</b>: ${INDEX.gallery ? s.model.dir : `${SET.name}/${s.model.dir.split('/').pop()}`}/<br>` +
       Object.entries(f).filter(([k, v]) => !CANVASES.has(s.dir + v))
-        .map(([k, v]) => `<a href="${resolveUrl(s.dir + v)}" target="_blank" ${k === 'glb' ? `download="${v}"` : ''}>${k.replace(/^src_/, '')}</a>`).join(' · ') + '</p>');
+        .map(([k, v]) => `<a data-path="${s.dir + v}" target="_blank" ${k === 'glb' ? `download="${v}"` : ''}>${k.replace(/^src_/, '')}</a>`).join(' · ') + '</p>');
   }
   if (SET.material) out.push(`<p>Materials: ${SET.material.replace(/\+/g, ', ')}</p>`);
+  if (INDEX.gallery) {
+    out.push(`<p>Picture: ${SET.picture_path}${SET.split ? ` · <b>${SET.split}</b>${SET.group ? ` (${SET.group})` : ''}` : ''}</p>`);
+    const lab = Object.entries(SET.labels || {});
+    if (lab.length) out.push(`<p>Labels: ${lab.map(([k, v]) => `<a data-path="${v}" target="_blank">${k}</a>`).join(' · ')}</p>`);
+  }
   $('files').innerHTML = out.join('');
+  $('files').querySelectorAll('a[data-path]').forEach((a) => urlOf(a.dataset.path).then((u) => { a.href = u; }));
 }
 
 // ------------------------------------------------------------------ camera and light
@@ -512,8 +528,9 @@ $('addMaps').onchange = (e) => {
 $('pickPics').onchange = (e) => { FOLDERS.pictures = folderFrom(filesOf(e.target)); FOLDERS.maps = []; buildFolderIndex(); };
 
 function start() {
-  if (!INDEX.sets || !INDEX.sets.length) { $('busy').textContent = 'index.json lists no sets'; $('busy').style.display = 'block'; return; }
+  if (!INDEX.sets || !INDEX.sets.length) { $('busy').textContent = INDEX.gallery ? 'gallery.json lists no pictures with maps' : 'index.json lists no sets'; $('busy').style.display = 'block'; return; }
   $('drop').style.display = 'none';
+  $('splitFilter').hidden = !INDEX.gallery;
   buildList();
   selectSet(INDEX.sets[0].name);
   $('folderNote').textContent = FOLDERS.pictures ? `${FOLDERS.pictures.name}` + (FOLDERS.maps.length ? ` + maps from ${FOLDERS.maps.map((m) => m.name).join(', ')}` : '') : '';
@@ -569,7 +586,86 @@ function showDrop() {
 window.pbrViewer = { state: () => ({ a: S.a, b: S.b, set: SET && SET.name, sets: INDEX && INDEX.sets.map((x) => [x.name, Object.keys(x.models)]),
   folders: FOLDERS.maps.map((m) => [m.name, [...m.files.keys()]]) }) };
 
-fetch('index.json', { cache: 'no-store' })
+// ------------------------------------------------------------------ gallery: the work folder's manifest (tools/gallery.py)
+function fromGallery(g) {
+  const sets = [];
+  const order = g.sets.map((x) => x.name);
+  for (const st of g.sets) {
+    for (const key of st.pictures) {
+      const e = g.pictures[key];
+      const models = {};
+      for (const v of g.variants || Object.keys(e.maps)) if (e.maps[v]) models[v] = e.maps[v];
+      if (!Object.keys(models).length) continue;
+      sets.push({ name: key, group: st.name, split: e.split, picture_path: e.file, width: e.width, height: e.height,
+        alpha: !!e.alpha, models, labels: e.labels, source: e.file });
+    }
+  }
+  return { gallery: true, setOrder: order, sets, updated: g.updated };
+}
+
+let workDir = null;
+async function fileAt(dir, path) {
+  const parts = path.split('/').filter(Boolean);
+  let d = dir;
+  for (const p of parts.slice(0, -1)) d = await d.getDirectoryHandle(p);
+  return (await d.getFileHandle(parts[parts.length - 1])).getFile();
+}
+async function useWorkDir(dir) {
+  const g = JSON.parse(await (await fileAt(dir, 'gallery.json')).text());
+  workDir = dir;
+  const urls = new Map();
+  resolveUrl = (p) => {
+    if (!urls.has(p)) urls.set(p, fileAt(workDir, p).then((f) => URL.createObjectURL(f)));
+    return urls.get(p);
+  };
+  cache.clear();
+  INDEX = fromGallery(g);
+  FOLDERS.pictures = null;
+  start();
+  $('folderNote').textContent = `${dir.name} · updated ${g.updated || '?'}`;
+}
+// the last work folder, remembered in this browser (IndexedDB); the browser asks again for permission
+function idb(mode, fn) {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('pbr-viewer', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => { const tx = r.result.transaction('kv', mode); const q = fn(tx.objectStore('kv')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); };
+    r.onerror = () => rej(r.error);
+  });
+}
+async function pickWork() {
+  try {
+    const dir = await window.showDirectoryPicker({ id: 'pbr-work', mode: 'read' });
+    await useWorkDir(dir);
+    idb('readwrite', (st) => st.put(dir, 'work')).catch(() => {});
+  } catch (e) {
+    if (e.name !== 'AbortError') alert(`Could not open the work folder: ${e.message}\n(It needs gallery.json: run tools/gallery.py --root <folder> first.)`);
+  }
+}
+async function offerWork() {
+  if (!window.showDirectoryPicker) return;               // Firefox, Safari: serve the folder instead (gallery.py --serve)
+  for (const id of ['openWork', 'openWork2']) { $(id).hidden = false; $(id).onclick = pickWork; }
+  $('workRow').hidden = false;
+  let last = null;
+  try { last = await idb('readonly', (st) => st.get('work')); } catch (e) { /* no storage */ }
+  if (!last) return;
+  for (const id of ['reopenWork', 'reopenWork2']) {
+    const b = $(id);
+    b.hidden = false; b.textContent = `Reopen ${last.name}`;
+    b.onclick = async () => {
+      if ((await last.requestPermission({ mode: 'read' })) === 'granted') useWorkDir(last).catch((e) => alert(e.message));
+    };
+  }
+}
+$('splitFilter').onchange = () => { buildList(); if (SET) document.querySelectorAll('.set').forEach((e) => e.classList.toggle('on', e.dataset.name === SET.name)); };
+
+window.pbrViewer.gallery = () => INDEX && INDEX.gallery ? INDEX.sets.map((x) => [x.name, x.group, x.split, Object.keys(x.models)]) : null;
+
+offerWork();
+fetch('gallery.json', { cache: 'no-store' })
   .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then((j) => { INDEX = j; start(); })
-  .catch(showDrop);
+  .then((g) => { INDEX = fromGallery(g); start(); $('folderNote').textContent = `work folder · updated ${g.updated || '?'}`; })
+  .catch(() => fetch('index.json', { cache: 'no-store' })
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then((j) => { INDEX = j; start(); })
+    .catch(showDrop));

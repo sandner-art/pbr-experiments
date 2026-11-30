@@ -57,6 +57,10 @@
   label.chk { display: flex; gap: 6px; align-items: center; margin: 5px 0; cursor: pointer; }
   label.chk input { accent-color: var(--accent); }
   a { color: var(--accent); }
+  .badge { display: inline-block; font-size: 10px; padding: 0 5px; border-radius: 3px; margin-left: 4px; vertical-align: 1px; }
+  .badge.test { background: #7a3b12; color: #ffd9b8; }
+  .badge.train { background: #1f4d2c; color: #c4f0cf; }
+  #splitFilter { flex-basis: 100%; width: 100%; margin: 4px 0; }
   .files { font-size: 11px; color: var(--dim); word-break: break-all; }
   #drop { position: fixed; inset: 0; display: none; place-items: center; background: var(--bg); z-index: 10; }
   #drop .box { max-width: 520px; padding: 28px; border: 2px dashed var(--line); border-radius: 12px; text-align: center; }
@@ -77,6 +81,11 @@
 <div id="app">
   <div id="sets"><h1>PBR map preview</h1>
     <div class="folderbar">
+      <button class="btn" id="openWork" hidden title="Your work folder (gallery.json, made by tools/gallery.py): every picture, every model">Open work folder…</button>
+      <button class="btn" id="reopenWork" hidden></button>
+      <select id="splitFilter" hidden title="Which pictures to list">
+        <option value="all">All pictures</option><option value="test">Test pictures</option>
+        <option value="train">Training pictures</option><option value="none">Not labelled</option></select>
       <label class="btn" title="A folder of pictures; their maps beside them (any sub-folder) are found by name">Open pictures…
         <input type="file" id="openPics" webkitdirectory directory multiple hidden></label>
       <label class="btn" title="Another folder with maps for the same pictures (by name): one more column to compare">+ Maps folder…
@@ -125,9 +134,11 @@
 </div>
 <div id="drop"><div class="box">
   <h1>PBR map preview</h1>
-  <p>This page could not read <code>index.json</code> next to it (browsers do not let a page opened from disk read
-    other files). Either run <code>python local_train.py view --preset medium</code>, or choose the exported
-    <code>pbr</code> folder here: nothing is uploaded, the files stay on this computer.</p>
+  <p>This page could not read <code>gallery.json</code> or <code>index.json</code> next to it (browsers do not let a page
+    opened from disk read other files). Run <code>python tools\gallery.py --root G:\pbr_work --serve</code>, or choose a
+    folder here: nothing is uploaded, the files stay on this computer.</p>
+  <p id="workRow" hidden><b>Your work folder</b> (gallery.json; Chrome and Edge remember it):
+    <button class="btn" id="openWork2">Open work folder…</button> <button class="btn" id="reopenWork2" hidden></button></p>
   <p><b>An exported pbr folder</b> (index.json): <input type="file" id="pick" webkitdirectory directory multiple></p>
   <p>or drop it onto this page.</p>
   <p><b>Or any folder of pictures with their maps</b> (the generator's <code>_normal</code>, <code>_albedo</code>, <code>_material</code>,

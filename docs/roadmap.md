@@ -6,6 +6,7 @@ Author: Dan Sandner. Repository: https://github.com/sandner-art/pbr-experiments
 
 - First commit: the kit as it was, `.gitignore`, `models.json`, `THIRD_PARTY.md`, `tools/albedo_study.py`.
 - README split into `docs/`.
+- Gallery and manifest: `tools/gallery.py`, the viewer's work-folder mode (docs/gallery.md).
 
 ## Work folder (not in git)
 
@@ -23,13 +24,11 @@ Picture names are unique (they are the key everywhere). The train / test split l
 
 ## Next
 
-1. **Gallery and manifest**: `tools/gallery.py --root G:\pbr_work` exports missing maps for every model and
-   picture, runs the clean-ups and writes `gallery.json`; the viewer opens the work folder once.
-2. **Albedo from the picture's light**: shading from the light, normals, cast shadow and AO; glow and its spill
+1. **Albedo from the picture's light**: shading from the light, normals, cast shadow and AO; glow and its spill
    subtracted; Depth Anything 3 depth as an option; scored against `tools/albedo_study.py`'s baseline.
-3. **Unity PBR Preview reads `gallery.json`** (the same sets and models as the viewer).
-4. **Albedo training**: a colour term in the loss and a fixed brightness level, more saturated synthetic colours,
+2. **Unity PBR Preview reads `gallery.json`** (the same sets and models as the viewer).
+3. **Albedo training**: a colour term in the loss and a fixed brightness level, more saturated synthetic colours,
    the albedo target graded with the picture, a shading head; study arms against full-m.
-5. **Package layout**: code into `pbrkit/`, thin commands in `tools/`, presets in `configs/*.yaml`, the Unity
+4. **Package layout**: code into `pbrkit/`, thin commands in `tools/`, presets in `configs/*.yaml`, the Unity
    package under `unity/com.local.texturemapgen/` (installable from the git URL with `?path=`).
-6. **Models**: one GitHub release per trained model (ONNX + weights + REPORT.md), listed in `models.json`.
+5. **Models**: one GitHub release per trained model (ONNX + weights + REPORT.md), listed in `models.json`.
