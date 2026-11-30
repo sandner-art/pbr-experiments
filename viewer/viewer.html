@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PBR Map Preview</title>
+<style>
+  :root {
+    --bg: #121315; --panel: #1b1d20; --panel2: #23262a; --line: #30343a; --text: #e4e6e9; --dim: #9aa0a8;
+    --accent: #6cc4b0; --accentdim: #2d5a51; --warn: #e0a458;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  #app { display: grid; grid-template-columns: 220px 1fr 260px; height: 100%; }
+  #sets, #controls { background: var(--panel); overflow-y: auto; }
+  #sets { border-right: 1px solid var(--line); padding: 10px 8px; }
+  #controls { border-left: 1px solid var(--line); padding: 10px 12px 20px; }
+  h1 { font-size: 13px; font-weight: 600; margin: 2px 4px 10px; letter-spacing: .02em; }
+  h2 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: 16px 4px 6px; }
+  .folderbar { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 4px 6px; }
+  .btn { background: var(--panel2); border: 1px solid var(--line); border-radius: 5px; padding: 4px 8px; cursor: pointer; font-size: 12px; }
+  .btn:hover { border-color: #4a5058; }
+  .note { width: 100%; color: var(--dim); font-size: 11px; word-break: break-all; }
+  .set { display: flex; gap: 8px; align-items: center; padding: 5px; border-radius: 6px; cursor: pointer; }
+  .set:hover { background: var(--panel2); }
+  .set.on { background: var(--accentdim); }
+  .set img { width: 44px; height: 44px; object-fit: cover; border-radius: 4px; background: #000; flex: none; }
+  .set .t { min-width: 0; }
+  .set .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .set .s { color: var(--dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #stage { position: relative; min-width: 0; }
+  #stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .label { position: absolute; top: 10px; padding: 6px 9px; background: rgba(18,19,21,.78); border: 1px solid var(--line);
+    border-radius: 6px; pointer-events: none; max-width: 46%; }
+  .label b { font-weight: 600; }
+  .label .s { color: var(--dim); font-size: 11px; }
+  #labA { left: 10px; } #labB { left: calc(50% + 10px); }
+  .single #labB { display: none; }
+  #divider { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: var(--line); pointer-events: none; }
+  .single #divider { display: none; }
+  #hint { position: absolute; bottom: 10px; left: 10px; right: 10px; color: var(--dim); font-size: 11px; pointer-events: none; text-align: center; }
+  #busy { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 8px 14px; background: var(--panel2);
+    border-radius: 6px; display: none; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  .row > span:first-child { width: 86px; color: var(--dim); flex: none; }
+  .row input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
+  .row output { width: 34px; text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; }
+  select, button { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 5px; padding: 4px 6px; font: inherit; }
+  select { flex: 1; min-width: 0; }
+  button { cursor: pointer; }
+  button:hover, select:hover { border-color: #4a5058; }
+  .seg { display: flex; flex-wrap: wrap; gap: 4px; }
+  .seg button { padding: 3px 7px; }
+  .seg button.on { background: var(--accentdim); border-color: var(--accent); }
+  label.chk { display: flex; gap: 6px; align-items: center; margin: 5px 0; cursor: pointer; }
+  label.chk input { accent-color: var(--accent); }
+  a { color: var(--accent); }
+  .files { font-size: 11px; color: var(--dim); word-break: break-all; }
+  #drop { position: fixed; inset: 0; display: none; place-items: center; background: var(--bg); z-index: 10; }
+  #drop .box { max-width: 520px; padding: 28px; border: 2px dashed var(--line); border-radius: 12px; text-align: center; }
+  #drop.over .box { border-color: var(--accent); }
+  #drop p { color: var(--dim); }
+  kbd { background: var(--panel2); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; font-size: 11px; }
+  @media (max-width: 900px) {
+    #app { grid-template-columns: 1fr; grid-template-rows: auto 55vh auto; overflow-y: auto; height: auto; }
+    html, body { overflow: auto; }
+    #sets { display: flex; gap: 6px; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    #sets h1, #sets h2 { display: none; }
+    .set .t { display: none; }
+    #controls { border-left: 0; border-top: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="sets"><h1>PBR map preview</h1>
+    <div class="folderbar">
+      <label class="btn" title="A folder of pictures; their maps beside them (any sub-folder) are found by name">Open pictures…
+        <input type="file" id="openPics" webkitdirectory directory multiple hidden></label>
+      <label class="btn" title="Another folder with maps for the same pictures (by name): one more column to compare">+ Maps folder…
+        <input type="file" id="addMaps" webkitdirectory directory multiple hidden></label>
+      <div class="note" id="folderNote"></div>
+    </div>
+  </div>
+  <div id="stage">
+    <div id="divider"></div>
+    <div class="label" id="labA"></div>
+    <div class="label" id="labB"></div>
+    <div id="busy">loading…</div>
+    <div id="hint">Move the mouse over the picture to move the light · drag to orbit · wheel to zoom · double-click to reset ·
+      <kbd>1</kbd>–<kbd>9</kbd> views · <kbd>W</kbd> wobble · <kbd>S</kbd> swap · <kbd>↑</kbd><kbd>↓</kbd> pictures</div>
+  </div>
+  <div id="controls">
+    <h2>Compare</h2>
+    <div class="row"><span>A</span><select id="selA"></select></div>
+    <div class="row"><span>B</span><select id="selB"></select></div>
+    <div class="row"><span></span><button id="swap">Swap</button><button id="split">Single view</button></div>
+
+    <h2>Show</h2>
+    <div class="seg" id="views"></div>
+
+    <h2>Light</h2>
+    <div class="seg" id="lightModes"></div>
+    <div class="row"><span>Strength</span><input type="range" id="lightStr" min="0" max="3" step="0.01" value="1"><output></output></div>
+    <div class="row"><span>Height</span><input type="range" id="lightH" min="0.03" max="1" step="0.01" value="0.25"><output></output></div>
+    <div class="row"><span>Reflections</span><input type="range" id="envStr" min="0" max="2" step="0.01" value="1"><output></output></div>
+    <div class="row"><span>Background</span><input type="range" id="bg" min="0" max="1" step="0.01" value="0.07"><output></output></div>
+    <label class="chk"><input type="checkbox" id="wobble"> Wobble the quad (sweeps the reflections)</label>
+    <label class="chk"><input type="checkbox" id="marker" checked> Show the light</label>
+
+    <h2>Maps</h2>
+    <div class="row"><span>Normal</span><div class="seg" id="normalModes"></div></div>
+    <div class="row"><span>Strength</span><input type="range" id="nStr" min="0" max="3" step="0.01" value="1"><output></output></div>
+    <label class="chk"><input type="checkbox" id="useRough" checked> Roughness map (off: 0.6 everywhere)</label>
+    <label class="chk"><input type="checkbox" id="useMetal" checked> Metal map (off: no metal)</label>
+    <div class="row"><span>AO</span><input type="range" id="aoStr" min="0" max="1" step="0.01" value="1"><output></output></div>
+    <div class="row"><span>Emission</span><input type="range" id="emStr" min="0" max="4" step="0.01" value="1"><output></output></div>
+    <div class="row"><span>Displace</span><input type="range" id="dispStr" min="0" max="1" step="0.01" value="0"><output></output></div>
+
+    <h2>Files</h2>
+    <div class="files" id="files"></div>
+  </div>
+</div>
+<div id="drop"><div class="box">
+  <h1>PBR map preview</h1>
+  <p>This page could not read <code>index.json</code> next to it (browsers do not let a page opened from disk read
+    other files). Either run <code>python local_train.py view --preset medium</code>, or choose the exported
+    <code>pbr</code> folder here: nothing is uploaded, the files stay on this computer.</p>
+  <p><b>An exported pbr folder</b> (index.json): <input type="file" id="pick" webkitdirectory directory multiple></p>
+  <p>or drop it onto this page.</p>
+  <p><b>Or any folder of pictures with their maps</b> (the generator's <code>_normal</code>, <code>_albedo</code>, <code>_material</code>,
+    <code>_ao</code>, <code>_glow</code> ... beside them; more maps folders can be added afterwards):
+    <input type="file" id="pickPics" webkitdirectory directory multiple></p>
+</div></div>
+<script src="viewer.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "note": "Trained models. Small reference models are in models/; every newer one is a file on a GitHub release (tag = name) so it stays out of git history.",
+  "models": [
+    {
+      "name": "v3",
+      "files": ["models/pbr_net_v3.onnx", "models/pbr_net_v3.pt"],
+      "where": "in the repo; bundled with the Unity package as Models/pbr_net.onnx",
+      "width": "xs",
+      "trained": "2026-10",
+      "notes": "procedural data only; albedo is dark and nearly colourless on painted art (see docs/REPO_PLAN.md)"
+    },
+    {
+      "name": "v2-jax",
+      "files": ["models/pbr_net_v2_jax.pkl"],
+      "where": "in the repo",
+      "notes": "the earlier JAX model, kept for comparisons"
+    },
+    {
+      "name": "full-m",
+      "files": ["pbr_net_m.onnx", "ckpt_last.pt"],
+      "where": "release model-full-m (to upload from results/local/full/ and runs/local/full/m/)",
+      "width": "m",
+      "preset": "full (continued from medium)",
+      "trained": "2026-11",
+      "notes": "real metal AP 0.737, real-material roughness r 0.60 (results/local/full/REPORT.md); use Learned normals in Unity"
+    }
+  ]
+}

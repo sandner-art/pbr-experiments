@@ -1,0 +1,25 @@
+# environments and caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+node_modules/
+.label_cache/
+
+# data, training runs and generated results (they live in your work folder, e.g. G:\pbr_work)
+data/
+runs/
+results/local/
+art/
+*.npy
+*.npz
+*.blend1
+
+# trained models go to GitHub releases (models.json), not into git history;
+# the small reference models in models/ are the exception
+*.pt
+*.onnx
+*.pkl
+!models/pbr_net_v3.pt
+!models/pbr_net_v3.onnx
+!models/pbr_net_v2_jax.pkl

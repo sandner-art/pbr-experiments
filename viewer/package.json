@@ -1,0 +1,7 @@
+{
+  "name": "pbr-map-preview",
+  "private": true,
+  "description": "Builds viewer.js (three.js bundled) from src/main.js: npm install, then npm run build",
+  "scripts": { "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2020 --legal-comments=eof --outfile=viewer.js" },
+  "devDependencies": { "three": "0.186.1", "esbuild": "0.25.10" }
+}

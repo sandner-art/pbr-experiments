@@ -1,0 +1,20 @@
+# core
+numpy>=1.26
+scipy>=1.11
+opencv-python-headless>=4.8
+pillow>=10.0
+torch>=2.3          # install the CUDA build FIRST (pip install torch --index-url https://download.pytorch.org/whl/cu126); on Windows plain pip gives a CPU-only build
+onnx>=1.15
+onnxruntime>=1.17   # onnxruntime-gpu also works
+matplotlib>=3.8
+# optional
+# bpy               # Blender Cycles data (data_gen.py --source blender); or point --blender at a Blender binary
+OpenEXR>=3.2        # reads the Blender renders (blender_passes.py, scenes_to_shards.py: the style preset)
+# datasets          # MatSynth from Hugging Face (pbr_materials.py --hf)
+# diffusers transformers accelerate   # Marigold baseline
+# scene depth (da3/): the Depth Anything 3 network code is vendored in da3/vendor; it needs
+# omegaconf einops addict safetensors huggingface_hub   (python da3/da3_setup.py --install checks and installs)
+
+# label_tool.py: superpixel regions (optional; Segment Anything with transformers is the other option)
+scikit-image>=0.22
+# transformers>=4.40   # optional: Segment Anything regions in label_tool.py
