@@ -40,6 +40,7 @@ only by where its labels are (`labels\train` or `labels\test`); the viewer marks
 | [docs/setup.md](docs/setup.md) | installing, GPU check, Linux / macOS |
 | [docs/training.md](docs/training.md) | `local_train.py` presets, painted-art training, exporting to Unity |
 | [docs/gallery.md](docs/gallery.md) | the work folder, `tools/gallery.py`, the manifest and the viewer |
+| [docs/albedo.md](docs/albedo.md) | albedo from the picture's light: shadows, glow, depth, and how it scores |
 | [docs/labeling.md](docs/labeling.md) | labelling your art: files, rules, the label tool, generated pairs |
 | [docs/study.md](docs/study.md) | which data helps: study arms, painted lights and ink lines |
 | [docs/maps.md](docs/maps.md) | material heads, extra maps, normal variants, `refine_maps.py` |

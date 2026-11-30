@@ -164,17 +164,22 @@ def predict(net, img, detail=0.35):
 
 
 def clean(maps, img, alpha, root, pic_file):
-    """The clean-ups of refine_maps.py (sky and lights out of the metal, painted lights into the glow) on a copy."""
+    """The clean-ups on a copy: refine_maps.py (sky and lights out of the metal, painted lights into the glow) and the
+    albedo from the picture's light (albedo_light.py), with Depth Anything 3's sky and depth when its files are there."""
     import refine_maps as RM
     H, W = img.shape[:2]
     pic_dir = os.path.dirname(os.path.join(root, pic_file))
     stem = os.path.splitext(os.path.basename(pic_file))[0]
-    sky, _ = RM.read_da3([pic_dir, os.path.join(root, "da3")], stem, (W, H))
+    import albedo_light as AL
+    sky, depth = RM.read_da3([pic_dir, os.path.join(root, "da3")], stem, (W, H))
     cur = RM.glow_fuse_current(RM.glow_heuristic_current(img), np.clip(maps["glow"], 0, 1))
     r = RM.refine(img, alpha, maps["metal"], maps["rough"], cur, maps["glow"], sky=sky)
     out = dict(maps)
     out.update(metal=r["metal"], rough=r["rough"], glow=r["glow"])
-    return out, dict(sky="Depth Anything 3" if sky is not None else "estimate")
+    # the albedo from the picture's light: the network's shading, the light model's colour, glows filled in
+    out["albedo"], info = AL.albedo_combined(img, maps, glow=r["glow"], depth=depth, sky=sky, alpha=alpha)
+    return out, dict(sky="Depth Anything 3" if sky is not None else "estimate", depth=depth is not None,
+                     albedo="albedo_light.albedo_combined", light_coefs=info["coefs"])
 
 
 # ------------------------------------------------------------------ build
@@ -202,7 +207,14 @@ def build(a):
             if not os.path.exists(m["path"]):
                 print(f"[gallery] model {m['name']}: {m['path']} not found, skipped", flush=True)
                 continue
-            sig = f"{e['source']}|{signature(m['path'])}|{'clean' if is_clean else 'raw'}|{a.work}|{a.detail}"
+            sig = f"{e['source']}|{signature(m['path'])}|{'clean2' if is_clean else 'raw'}|{a.work}|{a.detail}"
+            if is_clean:                                        # Depth Anything 3 files added or remade: clean again
+                stem0 = os.path.splitext(os.path.basename(e["file"]))[0]
+                for d in (os.path.dirname(src), os.path.join(root, "da3")):
+                    j = os.path.join(d, stem0 + "_da3.json")
+                    if os.path.exists(j):
+                        sig += "|da3:" + signature(j)
+                        break
             folder_rel = f"maps/{vname}/{e['set']}"
             pm = prev.get("maps", {}).get(vname)
             if pm and pm.get("signature") == sig and not a.force and all(
@@ -234,6 +246,11 @@ def build(a):
                                     light=ent["light"], signature=sig, made=datetime.datetime.now().isoformat(timespec="seconds"), **extra)
             made += 1
             print(f"[gallery] {key}: {vname}", flush=True)
+        names = {m["name"] for m in models}
+        for vname, pm in prev.get("maps", {}).items():          # columns not made this time (--no-clean): kept if there
+            if vname not in e["maps"] and vname.split("+")[0] in names and all(
+                    os.path.exists(os.path.join(root, pm["dir"], f)) for f in pm["files"].values()):
+                e["maps"][vname] = pm
         if "width" not in e:
             e.update(width=prev.get("width"), height=prev.get("height"), alpha=prev.get("alpha", False))
         for k in list(nets):
@@ -244,7 +261,7 @@ def build(a):
         sets.setdefault(e["set"], []).append(key)
     manifest = dict(version=VERSION, updated=datetime.datetime.now().isoformat(timespec="seconds"),
                     models=[dict(name=m["name"], path=m["path"]) for m in models],
-                    variants=[v for v, _, _ in variants],
+                    variants=sorted({v for e in pics.values() for v in e["maps"]}, key=lambda v: (v.split("+")[0], "+" in v)),
                     sets=[dict(name=s, pictures=sorted(k)) for s, k in sorted(sets.items())], pictures=pics)
     json.dump(manifest, open(mp, "w", encoding="utf-8"), indent=1)
     n_test = sum(1 for e in pics.values() if e["split"] == "test")

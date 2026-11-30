@@ -32,3 +32,5 @@
 | `tools/gallery.py` | the work folder's gallery: every picture x every model's maps (raw and cleaned), `gallery.json`, `--serve` for the viewer |
 | `tools/albedo_study.py` | albedo check on any ONNX model: network albedo, the generator's `_albedo`, colour kept, lit with metal |
 | `models.json` | which trained model is where (repository or GitHub release) |
+| `albedo_light.py` | albedo from the picture's light: shading model (normals, key light, cast shadow, AO, fill, glow spill, depth), fitted per picture; `albedo_combined` used by the gallery |
+| `tools/albedo_eval.py` | albedo methods scored on test sets with the true albedo: error, colour error, shadow leak |
